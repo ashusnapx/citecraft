@@ -1,10 +1,12 @@
 import { prisma } from "@/lib/db";
 import { triggerRun } from "@/app/actions/runs";
+import { cancelRun } from "@/app/actions/cancel";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import Link from "next/link";
-import { BarChart3, RefreshCcw } from "lucide-react";
+import { BarChart3, RefreshCcw, StopCircle } from "lucide-react";
 import { calculateRunMetrics } from "@/lib/metrics";
+import { LiveLogViewer } from "@/components/dashboard/LiveLogViewer";
 
 export default async function CategoryPage({
   params,
@@ -22,6 +24,7 @@ export default async function CategoryPage({
           results: {
             include: { mentions: { include: { brand: true } } },
           },
+          logs: true, // Include initially
         },
       },
     },
@@ -35,38 +38,53 @@ export default async function CategoryPage({
     : [];
 
   return (
-    <div className='flex flex-col gap-8 pb-10'>
-      <div className='flex items-center justify-between'>
+    <div className='flex flex-col gap-8 pb-10 max-w-5xl mx-auto'>
+      <div className='flex items-center justify-between border-b pb-4'>
         <div>
           <Link
             href='/dashboard'
-            className='text-sm text-muted-foreground hover:underline'
+            className='text-sm text-muted-foreground hover:underline mb-1 block'
           >
-            ← Back
+            ← Back to Overview
           </Link>
-          <h1 className='text-3xl font-bold tracking-tight mt-2'>
-            {category.name} Analysis
+          <h1 className='text-3xl font-serif font-medium tracking-tight text-primary'>
+            {category.name}
           </h1>
         </div>
-        <form action={triggerRun.bind(null, category.id)}>
-          <Button
-            type='submit'
-            size='lg'
-            disabled={
-              latestRun?.status === "PENDING" ||
-              latestRun?.status === "PROCESSING"
-            }
-          >
-            {latestRun?.status === "PROCESSING" ? (
-              <RefreshCcw className='mr-2 h-4 w-4 animate-spin' />
-            ) : (
-              <BarChart3 className='mr-2 h-4 w-4' />
-            )}
-            {latestRun?.status === "PROCESSING"
-              ? "Running..."
-              : "Run New Analysis"}
-          </Button>
-        </form>
+        <div className='flex gap-2 items-center'>
+          {(latestRun?.status === "PROCESSING" ||
+            latestRun?.status === "PENDING") && (
+            <form action={cancelRun.bind(null, latestRun.id, category.id)}>
+              <Button
+                variant='destructive'
+                size='default'
+                className='bg-red-500/10 text-red-500 hover:bg-red-500/20 border-red-500/20 hover:border-red-500/30'
+              >
+                <StopCircle className='mr-2 h-4 w-4' /> Stop Analysis
+              </Button>
+            </form>
+          )}
+          <form action={triggerRun.bind(null, category.id)}>
+            <Button
+              type='submit'
+              size='default'
+              disabled={
+                latestRun?.status === "PENDING" ||
+                latestRun?.status === "PROCESSING"
+              }
+              className='font-medium'
+            >
+              {latestRun?.status === "PROCESSING" ? (
+                <RefreshCcw className='mr-2 h-4 w-4 animate-spin' />
+              ) : (
+                <BarChart3 className='mr-2 h-4 w-4' />
+              )}
+              {latestRun?.status === "PROCESSING"
+                ? "Processing..."
+                : "Run Analysis"}
+            </Button>
+          </form>
+        </div>
       </div>
 
       <div className='grid gap-6 md:grid-cols-2'>
@@ -100,6 +118,13 @@ export default async function CategoryPage({
           </CardContent>
         </Card>
       </div>
+
+      {latestRun && (
+        <div className='space-y-4'>
+          {/* Live Logs */}
+          <LiveLogViewer runId={latestRun.id} status={latestRun.status} />
+        </div>
+      )}
 
       {latestRun && latestRun.status === "COMPLETED" && (
         <div className='space-y-8'>

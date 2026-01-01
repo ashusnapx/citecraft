@@ -16,7 +16,12 @@ export class GeminiProvider implements AIProvider {
 
   async generateResponse(prompt: string): Promise<string> {
     try {
-      const model = this.client.getGenerativeModel({ model: this.modelName });
+      console.log(
+        "DEBUG: Requesting Google Generative AI Model: gemini-2.5-flash-lite"
+      );
+      const model = this.client.getGenerativeModel({
+        model: "gemini-2.5-flash-lite",
+      });
       const result = await model.generateContent(prompt);
       const response = await result.response;
       return response.text();

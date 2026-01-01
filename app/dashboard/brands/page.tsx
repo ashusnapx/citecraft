@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { deleteBrand } from "@/app/actions/delete";
+import { Trash2 } from "lucide-react";
 
 export default async function BrandsPage() {
   const categories = await prisma.category.findMany();
@@ -37,7 +39,18 @@ export default async function BrandsPage() {
                         </div>
                       </div>
                     </div>
-                    {brand.isUserBrand && <Badge>My Brand</Badge>}
+                    <div className='flex items-center gap-2'>
+                      {brand.isUserBrand && <Badge>My Brand</Badge>}
+                      <form action={deleteBrand.bind(null, brand.id)}>
+                        <Button
+                          variant='ghost'
+                          size='icon'
+                          className='text-destructive hover:text-destructive'
+                        >
+                          <Trash2 className='w-4 h-4' />
+                        </Button>
+                      </form>
+                    </div>
                   </CardContent>
                 </Card>
               ))}

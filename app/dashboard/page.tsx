@@ -10,6 +10,9 @@ import { createCategory } from "@/app/actions/categories";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { Trash2 } from "lucide-react";
+import { deleteCategory } from "@/app/actions/delete";
+
 export default async function DashboardPage() {
   const categories = await getCategories();
 
@@ -45,9 +48,20 @@ export default async function DashboardPage() {
             {categories.map((cat) => (
               <Card key={cat.id}>
                 <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
-                  <CardTitle className='text-sm font-medium'>
-                    {cat.name}
-                  </CardTitle>
+                  <div className='flex items-center gap-2'>
+                    <CardTitle className='text-sm font-medium'>
+                      {cat.name}
+                    </CardTitle>
+                    <form action={deleteCategory.bind(null, cat.id)}>
+                      <Button
+                        variant='ghost'
+                        size='icon'
+                        className='h-6 w-6 text-muted-foreground hover:text-destructive'
+                      >
+                        <Trash2 className='w-3 h-3' />
+                      </Button>
+                    </form>
+                  </div>
                   <Button variant='ghost' size='sm' asChild>
                     <a href={`/dashboard/category/${cat.id}`}>View Analysis</a>
                   </Button>
