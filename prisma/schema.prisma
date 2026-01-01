@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  categories Category[]
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  name      String
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id])
+  brands    Brand[]
+  prompts   PromptTemplate[]
+  runs      Run[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Brand {
+  id          String   @id @default(uuid())
+  name        String
+  aliases     String[] // JSON array or simple list of known aliases
+  color       String?  // Hex code for dashboard
+  isUserBrand Boolean  @default(false)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  mentions    Mention[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PromptTemplate {
+  id         String   @id @default(uuid())
+  template   String   // "What is the best {category} for small business?"
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  runs       Run[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Run {
+  id         String   @id @default(uuid())
+  status     String   // "PENDING", "COMPLETED", "FAILED"
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id])
+  promptId   String?
+  prompt     PromptTemplate? @relation(fields: [promptId], references: [id])
+  results    Result[]
+  createdAt  DateTime @default(now())
+  completedAt DateTime?
+}
+
+model Result {
+  id        String   @id @default(uuid())
+  runId     String
+  run       Run      @relation(fields: [runId], references: [id])
+  content   String   // The full raw LLM response
+  provider  String   // "GEMINI", "GROQ", etc.
+  model     String   // "gemini-1.5-flash", "llama3-70b"
+  mentions  Mention[]
+  createdAt DateTime @default(now())
+}
+
+model Mention {
+  id        String   @id @default(uuid())
+  resultId  String
+  result    Result   @relation(fields: [resultId], references: [id])
+  brandId   String
+  brand     Brand    @relation(fields: [brandId], references: [id])
+  sentiment String?  // "POSITIVE", "NEGATIVE", "NEUTRAL"
+  rank      Int?     // Order of mention (1st, 2nd...)
+  context   String?  // Snippet surrounding the mention
+  createdAt DateTime @default(now())
+}
